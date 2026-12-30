@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "0194f8b2-7a12-7d21-a4e2-8c34a1f09211",
+  "name": "example",
+  "icon": "grass_block",
+  "created_at": "2026-12-30T12:00:00Z",
+
+  "minecraft": {
+    "version": "1.21.4",
+    "loader": {
+      "type": "fabric",
+      "version": "0.16.9"
+    }
+  },
+
+  "runtime": {
+    "type": "managed",
+    "java_major": 21,
+    "memory_min": "2G",
+    "memory_max": "6G"
+  },
+
+  "account": {
+    "mode": "preferred",
+    "account_id": null
+  },
+
+  "directories": {
+    "game": "minecraft",
+    "mods": "minecraft/mods",
+    "config": "minecraft/config",
+    "saves": "minecraft/saves"
+  },
+
+  "privacy": {
+    "network_policy": "default",
+    "allow_external_mods": true
+  },
+
+  "launch": {
+    "custom_jvm_args": [],
+    "custom_game_args": []
+  }
+}
