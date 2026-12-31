@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+
+	"github.com/alfredredbird/obfuscate-client/backend/internal/instances"
 )
 
 type Response struct {
@@ -23,7 +25,10 @@ func RegisterRoutes(mux *http.ServeMux) {
 			Message: "OBFUSCATE API is running",
 		})
 	})
-
+	// Create instance if posted too
+	mux.HandleFunc("POST /api/instances/create", instances.CreateInstance)
+	// Deletes instance if posted too
+	mux.HandleFunc("POST /api/instances/delete", instances.DeleteInstance)
 	// API information
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 

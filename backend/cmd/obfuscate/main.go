@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/alfredredbird/obfuscate-client/backend/internal/api"
+	"github.com/alfredredbird/obfuscate-client/backend/internal/config"
 	"github.com/alfredredbird/obfuscate-client/backend/internal/instances"
 )
 
@@ -20,13 +21,13 @@ func health_check() {
 
 }
 
-func load_config() Settings {
+func load_config() config.Settings {
 	configFile, err := os.ReadFile("../config/config.json")
 	if err != nil {
 		log.Fatalf("Error reading config file: %v", err)
 	}
 
-	var settings Settings
+	var settings config.Settings
 
 	err = json.Unmarshal(configFile, &settings)
 	if err != nil {
