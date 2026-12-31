@@ -1,0 +1,32 @@
+{
+  "general": {
+    "language": "en-US",
+    "theme": "dark",
+    "closeToTray": false,
+    "checkForUpdates": true
+  },
+  "minecraft": {
+    "defaultVersion": "1.21.11",
+    "defaultInstance": "Survival",
+    "gameDirectory": "./instances",
+    "javaPath": "",
+    "memory": {
+      "minimum": 1024,
+      "maximum": 4096
+    }
+  },
+  "privacy": {
+    "telemetry": false,
+    "crashReports": false,
+    "analytics": false
+  },
+  "network": {
+    "useProxy": false,
+    "proxyAddress": "",
+    "proxyPort": 0
+  },
+  "appearance": {
+    "showConsole": false,
+    "compactMode": false
+  }
+}
