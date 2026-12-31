@@ -61,4 +61,7 @@ func main() {
 	fmt.Println("================================")
 
 	log.Println("Backend initialized successfully")
+
+	// Delete the instance (TESTING ONLY. U SHOULD BE ABLE TO DELETE INSTANCES FROM THE FRONTEND)
+	instances.Delete("Survival")
 }

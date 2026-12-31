@@ -6,6 +6,18 @@ import (
 	"os"
 )
 
+type Instance struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Loader  string `json:"loader"`
+
+	Memory struct {
+		Minimum int `json:"minimum"`
+		Maximum int `json:"maximum"`
+	} `json:"memory"`
+}
+
 func Create(name string, version string) {
 	// Create a new directory for the instance
 	fmt.Println("Creating instance:", name)
