@@ -37,15 +37,6 @@ func load_config() config.Settings {
 	return settings
 }
 
-func load_instances() {
-	entries, err := os.ReadDir("../instances/")
-	if err != nil {
-		log.Fatalf("Error reading directory: %v", err)
-	}
-	fmt.Println("Loaded instances:", entries)
-
-}
-
 func main() {
 
 	// Perform health check
@@ -53,7 +44,7 @@ func main() {
 	// Load configuration
 	load_config()
 	// Load instances
-	load_instances()
+	instances.Load_Instances()
 	// Create a new instance (TESTING ONLY. U SHOULD BE ABLE TO MAKE INSTANCES FROM THE FRONTEND)
 	instances.Create("Survival", "1.21.11")
 

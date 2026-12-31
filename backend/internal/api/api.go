@@ -9,8 +9,9 @@ import (
 )
 
 type Response struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
+	Success bool        `json:"success"`
+	Message string      `json:"message"`
+	Data    interface{} `json:"data,omitempty"`
 }
 
 func RegisterRoutes(mux *http.ServeMux) {
@@ -23,6 +24,24 @@ func RegisterRoutes(mux *http.ServeMux) {
 		json.NewEncoder(w).Encode(Response{
 			Success: true,
 			Message: "OBFUSCATE API is running",
+		})
+	})
+	// Gets all instances
+	mux.HandleFunc("GET /api/instances", func(w http.ResponseWriter, r *http.Request) {
+
+		w.Header().Set("Content-Type", "application/json")
+
+		data, err := instances.Load_Instances()
+
+		if err != nil {
+			http.Error(w, "Failed to load instances", http.StatusInternalServerError)
+			return
+		}
+
+		json.NewEncoder(w).Encode(Response{
+			Success: true,
+			Message: "Instances loaded successfully",
+			Data:    data,
 		})
 	})
 	// Create instance if posted too

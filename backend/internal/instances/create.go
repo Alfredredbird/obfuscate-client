@@ -13,6 +13,7 @@ type Instance struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	Loader  string `json:"loader"`
+	Path    string `json:"path"`
 
 	Memory struct {
 		Minimum int `json:"minimum"`
