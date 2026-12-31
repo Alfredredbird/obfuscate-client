@@ -6,6 +6,11 @@ The repository follows a modular architecture that separates frontend presentati
 
 ---
 
+## Launching
+
+Backend: 'go run ./obfuscate-client/backend/cmd/obfuscate'
+Front: 'cd obfuscate-client/backend' 'npm run dev'
+
 ## Repository Layout
 
 ```text

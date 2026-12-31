@@ -1,0 +1,63 @@
+// Every backend call lives here. To test a new endpoint, add one line to `api`.
+// In dev, Vite forwards /api to the Go server (see vite.config.ts).
+
+export interface Instance {
+  id: string
+  name: string
+  version: string
+  loader: string
+  path: string
+}
+
+export interface LogEntry {
+  id: number
+  request: string
+  status: number | null // null = no response at all
+  body: string
+}
+
+type Logger = (entry: LogEntry) => void
+
+let logger: Logger = () => {}
+let nextId = 0
+
+export function onRequest(fn: Logger) {
+  logger = fn
+}
+
+async function request<T>(method: 'GET' | 'POST', path: string, payload?: object): Promise<T> {
+  const sent = payload ? ` ${JSON.stringify(payload)}` : ''
+  const entry: LogEntry = { id: ++nextId, request: `${method} ${path}${sent}`, status: null, body: '' }
+
+  try {
+    const res = await fetch(path, {
+      method,
+      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+    })
+    entry.status = res.status
+    entry.body = await res.text() // errors from the backend are plain text
+    if (!res.ok) throw new Error(entry.body.trim() || `Request failed (${res.status})`)
+    return JSON.parse(entry.body) as T
+  } catch (err) {
+    entry.body ||= String(err)
+    throw err
+  } finally {
+    logger(entry)
+  }
+}
+
+interface Reply<T = undefined> {
+  success: boolean
+  message: string
+  data?: T
+}
+
+export const api = {
+  health: () => request<Reply>('GET', '/api/health'),
+  info: () => request<Reply>('GET', '/api/info'),
+  listInstances: () => request<Reply<Instance[] | null>>('GET', '/api/instances'),
+  createInstance: (name: string, version: string) =>
+    request('POST', '/api/instances/create', { name, version }),
+  deleteInstance: (name: string) => request('POST', '/api/instances/delete', { name }),
+}
