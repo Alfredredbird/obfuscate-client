@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/alfredredbird/obfuscate-client/backend/internal/api"
 	"github.com/alfredredbird/obfuscate-client/backend/internal/instances"
 )
 
@@ -64,4 +65,6 @@ func main() {
 
 	// Delete the instance (TESTING ONLY. U SHOULD BE ABLE TO DELETE INSTANCES FROM THE FRONTEND)
 	instances.Delete("Survival")
+	//starts api server
+	api.StartServer()
 }
