@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { api, Instance, LogEntry, onRequest } from '../api'
+import ModList from './ModList'
 
 // The backend uses the name as a folder name, so only allow safe characters.
 // An empty name or ".." sent to delete would remove far more than one instance.
@@ -19,6 +20,7 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
   const [launching, setLaunching] = useState('')
   const [notice, setNotice] = useState('')
   const [installing, setInstalling] = useState('')
+  const [showingMods, setShowingMods] = useState('')
 
   // Runs an API call and shows its error, if any.
   const run = useCallback(async (action: () => Promise<unknown>) => {
@@ -129,7 +131,7 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
           {instances.map((i) => {
             const folder = folderOf(i)
             return (
-              <li key={i.path}>
+              <li key={i.path} style={{ flexWrap: 'wrap' }}>
                 <span>
                   <strong>{i.name || folder}</strong>{' '}
                   <span className="muted">{i.version || 'version not reported'}</span>
@@ -149,9 +151,17 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
                         {installing === folder ? 'Installing…' : 'Install Fabric'}
                       </button>
                     )}
+                    <button onClick={() => setShowingMods(showingMods === folder ? '' : folder)}>
+                      {showingMods === folder ? 'Hide mods' : 'Mods'}
+                    </button>
                     <button onClick={() => openFolder(i)}>Open folder</button>
                     <button onClick={() => setConfirming(folder)}>Delete</button>
                   </span>
+                )}
+                {showingMods === folder && (
+                  <div style={{ width: '100%' }}>
+                    <ModList folder={folder} />
+                  </div>
                 )}
               </li>
             )

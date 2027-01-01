@@ -20,6 +20,19 @@ export interface FabricVersion {
   loader: { version: string; stable: boolean }
 }
 
+export interface Mod {
+  id: string
+  name: string
+  version: string
+  description: string
+  authors: string[] | null
+  loader: string
+  path: string
+}
+
+export const modIconUrl = (folder: string, modId: string) =>
+  `/api/instances/${encodeURIComponent(folder)}/mods/${encodeURIComponent(modId)}`
+
 type Logger = (entry: LogEntry) => void
 
 let logger: Logger = () => {}
@@ -71,5 +84,7 @@ export const api = {
     request<Reply<FabricVersion[]>>('GET', `/api/fabric/versions?mcVersion=${encodeURIComponent(mcVersion)}`),
   installFabric: (instance: string, loaderVersion: string) =>
     request('POST', '/api/fabric/install', { instance, loaderVersion }),
+  listMods: (folder: string) =>
+    request<{ success: boolean; mods: Mod[] | null }>('GET', `/api/instances/${encodeURIComponent(folder)}/mods`),
   deleteInstance: (name: string) => request('POST', '/api/instances/delete', { name }),
 }

@@ -3,6 +3,7 @@ package functions
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"os/exec"
 	"runtime"
 )
@@ -58,4 +59,14 @@ func OpenFolders(w http.ResponseWriter, r *http.Request) {
 	// Return JSON
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
+}
+
+// WriteJSON writes the given data to a JSON file at the specified path.
+func WriteJSON(path string, data any) error {
+	jsonData, err := json.MarshalIndent(data, "", "    ")
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, jsonData, 0644)
 }
