@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/alfredredbird/obfuscate-client/backend/internal/instances"
+	"github.com/alfredredbird/obfuscate-client/backend/internal/launcher"
 )
 
 type Response struct {
@@ -46,6 +47,8 @@ func RegisterRoutes(mux *http.ServeMux) {
 	})
 	// Create instance if posted too
 	mux.HandleFunc("POST /api/instances/create", instances.CreateInstance)
+	// Handles launching
+	mux.HandleFunc("POST /api/instances/launch", launcher.Launch)
 	// Deletes instance if posted too
 	mux.HandleFunc("POST /api/instances/delete", instances.DeleteInstance)
 	// API information

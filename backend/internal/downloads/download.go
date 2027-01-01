@@ -28,8 +28,10 @@ type Version struct {
 }
 
 type VersionMetadata struct {
-	ID        string `json:"id"`
-	MainClass string `json:"mainClass"`
+	ID        string    `json:"id"`
+	MainClass string    `json:"mainClass"`
+	Type      string    `json:"type"`
+	Libraries []Library `json:"libraries"`
 
 	Arguments struct {
 		Game []json.RawMessage `json:"game"`
@@ -39,6 +41,12 @@ type VersionMetadata struct {
 	JavaVersion struct {
 		MajorVersion int `json:"majorVersion"`
 	} `json:"javaVersion"`
+
+	AssetIndex struct {
+		ID   string `json:"id"`
+		SHA1 string `json:"sha1"`
+		URL  string `json:"url"`
+	} `json:"assetIndex"`
 
 	Downloads struct {
 		Client struct {
@@ -83,7 +91,7 @@ func GetVersionMetadata(versionURL string) (*VersionMetadata, error) {
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("Retrieved version metadata for:", metadata)
+	fmt.Println("Retrieved version metadata for:", metadata.ID)
 	return &metadata, nil
 }
 
@@ -150,10 +158,14 @@ func DownloadInstance(w http.ResponseWriter, r *http.Request) {
 	wd, _ := os.Getwd()
 	fmt.Println("Working directory:", wd)
 
-	DownloadAll(req.VersionID, req.InstallDir)
+	_, err := DownloadAll(req.VersionID, req.InstallDir)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	response := map[string]interface{}{
 		"success": true,
-		"message": "Version metadata retrieved successfully",
+		"message": "Client, assets and libraries downloaded successfully",
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -163,6 +175,11 @@ func DownloadInstance(w http.ResponseWriter, r *http.Request) {
 
 // Puts all the steps together to download the version and store it in the instance folder
 func DownloadAll(versionID string, dirname string) (*VersionMetadata, error) {
+
+	// dirname comes from the API request, so don't let it escape ../instances
+	if !filepath.IsLocal(dirname) || filepath.Clean(dirname) == "." {
+		return nil, fmt.Errorf("invalid instance name %q", dirname)
+	}
 
 	fmt.Println("Fetching Minecraft manifest...")
 
@@ -180,20 +197,22 @@ func DownloadAll(versionID string, dirname string) (*VersionMetadata, error) {
 		return nil, fmt.Errorf("fetching metadata: %w", err)
 	}
 
-	outputDir := filepath.Join(
-		"..",
-		"instances",
-		dirname,
-		".minecraft",
-		"versions",
-		versionID,
-	)
+	gameDir := filepath.Join("..", "instances", dirname, ".minecraft")
+	outputDir := filepath.Join(gameDir, "versions", versionID)
 
 	fmt.Println("Download destination:", outputDir)
 	fmt.Println("Downloading client JAR...")
 
 	if err := DownloadClient(metadata, outputDir); err != nil {
 		return nil, fmt.Errorf("downloading client: %w", err)
+	}
+
+	if err := DownloadAssets(metadata, gameDir); err != nil {
+		return nil, fmt.Errorf("downloading assets: %w", err)
+	}
+
+	if err := DownloadLibraries(metadata, gameDir); err != nil {
+		return nil, fmt.Errorf("downloading libraries: %w", err)
 	}
 
 	fmt.Println("Minecraft downloaded successfully!")
