@@ -6,6 +6,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+
+	"github.com/alfredredbird/obfuscate-client/backend/internal/downloads"
 )
 
 type Instance struct {
@@ -53,31 +55,50 @@ type CreateInstanceRequest struct {
 
 func CreateInstance(w http.ResponseWriter, r *http.Request) {
 
-	// Only accept POST requests
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Parse incoming JSON
 	var request CreateInstanceRequest
 
-	err := json.NewDecoder(r.Body).Decode(&request)
-	if err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
 
-	// Do something with the data
-	response := map[string]string{
+	// Validate request
+	if request.Name == "" || request.Version == "" {
+		http.Error(w, "Name and version are required", http.StatusBadRequest)
+		return
+	}
+
+	fmt.Println("Creating instance:", request.Name)
+	fmt.Println("Minecraft version:", request.Version)
+
+	// Create instance directory
+	Create(request.Name, request.Version)
+
+	// Download Minecraft
+	fmt.Println("Starting Minecraft download...")
+
+	err := downloads.DownloadAll(request.Version, request.Name)
+	if err != nil {
+		log.Println("Minecraft download failed:", err)
+
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Println("Minecraft downloaded successfully!")
+
+	response := map[string]interface{}{
+		"success": true,
 		"message": "Instance created successfully",
 		"name":    request.Name,
 		"version": request.Version,
 	}
 
-	Create(request.Name, request.Version)
-
-	// Return JSON
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
