@@ -71,6 +71,25 @@ func Launcher(instanceDir string) error {
 		return fmt.Errorf("failed to parse launch info: %w", err)
 	}
 
+	mainClass := instance.MainClass
+	var loaderArgs []string
+	if instance.Loader == "fabric" {
+		data, err = os.ReadFile(filepath.Join(gameDir, "versions", instance.Version, "fabric.json"))
+		if err != nil {
+			return fmt.Errorf("failed to read Fabric info (install Fabric again): %w", err)
+		}
+		var fabric struct {
+			MainClass string   `json:"mainClass"`
+			JVMArgs   []string `json:"jvmArgs"`
+			Classpath []string `json:"classpath"`
+		}
+		if err := json.Unmarshal(data, &fabric); err != nil {
+			return fmt.Errorf("failed to parse Fabric info: %w", err)
+		}
+		mainClass, loaderArgs = fabric.MainClass, fabric.JVMArgs
+		info.Classpath = append(fabric.Classpath, info.Classpath...)
+	}
+
 	classpath := make([]string, len(info.Classpath))
 	for i, p := range info.Classpath {
 		classpath[i] = filepath.Join(gameDir, p)
@@ -84,9 +103,10 @@ func Launcher(instanceDir string) error {
 	if runtime.GOOS == "darwin" {
 		args = append(args, "-XstartOnFirstThread")
 	}
+	args = append(args, loaderArgs...)
 	args = append(args,
 		"-cp", strings.Join(classpath, string(os.PathListSeparator)),
-		instance.MainClass,
+		mainClass,
 
 		"--version", instance.Version,
 		"--versionType", info.VersionType,

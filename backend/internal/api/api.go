@@ -5,8 +5,10 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/alfredredbird/obfuscate-client/backend/internal/functions"
 	"github.com/alfredredbird/obfuscate-client/backend/internal/instances"
 	"github.com/alfredredbird/obfuscate-client/backend/internal/launcher"
+	fabric "github.com/alfredredbird/obfuscate-client/backend/networking"
 )
 
 type Response struct {
@@ -51,6 +53,13 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/instances/launch", launcher.Launch)
 	// Deletes instance if posted too
 	mux.HandleFunc("POST /api/instances/delete", instances.DeleteInstance)
+	// Opens instance folder if posted too
+	mux.HandleFunc("POST /api/instances/open", functions.OpenFolders)
+	// Get available Fabric versions
+	mux.HandleFunc("GET /api/fabric/versions", fabric.GetLoaderVersions)
+
+	// Install Fabric
+	mux.HandleFunc("POST /api/fabric/install", fabric.InstallFabric)
 	// API information
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
 

@@ -16,6 +16,9 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
   const [name, setName] = useState('')
   const [version, setVersion] = useState('1.21.11')
   const [confirming, setConfirming] = useState('')
+  const [launching, setLaunching] = useState('')
+  const [notice, setNotice] = useState('')
+  const [installing, setInstalling] = useState('')
 
   // Runs an API call and shows its error, if any.
   const run = useCallback(async (action: () => Promise<unknown>) => {
@@ -53,6 +56,43 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
     })
   }
 
+  function launch(instance: Instance) {
+    const folder = folderOf(instance)
+    if (!SAFE_NAME.test(folder)) return setError(`Can't launch "${folder}": unsafe folder name.`)
+
+    setLaunching(folder)
+    setNotice('')
+    run(async () => {
+      await api.launchInstance(instance.name || folder, instance.version, instance.loader, folder)
+      // The backend replies once Java starts, not once the game window opens
+      setNotice(`Started "${instance.name || folder}". If no window appears, check the backend output.`)
+    }).finally(() => setLaunching(''))
+  }
+
+  function openFolder(instance: Instance) {
+    const folder = folderOf(instance)
+    if (!SAFE_NAME.test(folder)) return setError(`Can't open "${folder}": unsafe folder name.`)
+
+    run(() => api.openFolder(folder, instance.version, instance.loader))
+  }
+
+  function installFabric(instance: Instance) {
+    const folder = folderOf(instance)
+    if (!SAFE_NAME.test(folder)) return setError(`Can't modify "${folder}": unsafe folder name.`)
+
+    setInstalling(folder)
+    setNotice('')
+    run(async () => {
+      const versions = (await api.fabricVersions(instance.version)).data ?? []
+      const chosen = versions.find((v) => v.loader.stable) ?? versions[0]
+      if (!chosen) throw new Error(`Fabric doesn't support ${instance.version}.`)
+
+      await api.installFabric(folder, chosen.loader.version)
+      setNotice(`Installed Fabric ${chosen.loader.version} on "${instance.name || folder}".`)
+      await refresh()
+    }).finally(() => setInstalling(''))
+  }
+
   function remove(folder: string) {
     setConfirming('')
     if (!SAFE_NAME.test(folder)) return setError(`Delete "${folder}" by hand: unsafe folder name.`)
@@ -72,6 +112,8 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}
+
+      {notice && <p role="status">{notice}</p>}
 
       <section>
         <h2>Server</h2>
@@ -98,7 +140,18 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
                     <button onClick={() => setConfirming('')}>Cancel</button>
                   </span>
                 ) : (
-                  <button onClick={() => setConfirming(folder)}>Delete</button>
+                  <span>
+                    <button className="primary" disabled={launching !== '' || installing !== ''} onClick={() => launch(i)}>
+                      {launching === folder ? 'Launching…' : 'Launch'}
+                    </button>
+                    {i.loader !== 'fabric' && (
+                      <button disabled={installing !== '' || launching !== ''} onClick={() => installFabric(i)}>
+                        {installing === folder ? 'Installing…' : 'Install Fabric'}
+                      </button>
+                    )}
+                    <button onClick={() => openFolder(i)}>Open folder</button>
+                    <button onClick={() => setConfirming(folder)}>Delete</button>
+                  </span>
                 )}
               </li>
             )

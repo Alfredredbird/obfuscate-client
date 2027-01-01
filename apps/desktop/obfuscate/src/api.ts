@@ -16,6 +16,10 @@ export interface LogEntry {
   body: string
 }
 
+export interface FabricVersion {
+  loader: { version: string; stable: boolean }
+}
+
 type Logger = (entry: LogEntry) => void
 
 let logger: Logger = () => {}
@@ -59,5 +63,13 @@ export const api = {
   listInstances: () => request<Reply<Instance[] | null>>('GET', '/api/instances'),
   createInstance: (name: string, version: string) =>
     request('POST', '/api/instances/create', { name, version }),
+  launchInstance: (name: string, version: string, loader: string, folder: string) =>
+    request('POST', '/api/instances/launch', { name, version, loader, instance_location: folder }),
+  openFolder: (folder: string, version: string, loader: string) =>
+    request('POST', '/api/instances/open', { name: folder, version, loader }),
+  fabricVersions: (mcVersion: string) =>
+    request<Reply<FabricVersion[]>>('GET', `/api/fabric/versions?mcVersion=${encodeURIComponent(mcVersion)}`),
+  installFabric: (instance: string, loaderVersion: string) =>
+    request('POST', '/api/fabric/install', { instance, loaderVersion }),
   deleteInstance: (name: string) => request('POST', '/api/instances/delete', { name }),
 }
