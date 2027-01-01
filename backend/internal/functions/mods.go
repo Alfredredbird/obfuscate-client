@@ -3,6 +3,7 @@ package functions
 import (
 	"archive/zip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -24,6 +25,13 @@ type ModStruct struct {
 	Path        string            `json:"path"`
 	Checksum    string            `json:"checksum"`
 }
+
+type DeleteModStruct struct {
+	InstanceName string `json:"instance_name"`
+	ModChecksum  string `json:"mod_checksum"`
+}
+
+var errModNotFound = errors.New("mod not found")
 
 func GetMods(instanceName string) ([]ModStruct, error) {
 	var directoryList []ModStruct
@@ -149,4 +157,70 @@ func ListMods(w http.ResponseWriter, r *http.Request) {
 		"success": true,
 		"mods":    mods,
 	})
+}
+
+func DeleteMod(instanceName, checksum string) error {
+	modsDir := filepath.Join("..", "instances", instanceName, ".minecraft", "mods")
+
+	entries, err := os.ReadDir(modsDir)
+	if os.IsNotExist(err) {
+		return errModNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	found := false
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".jar" {
+			continue
+		}
+		path := filepath.Join(modsDir, entry.Name())
+		sum, err := security.GetSHA256Checksum(path)
+		if err != nil {
+			return err
+		}
+		if sum != checksum {
+			continue
+		}
+		// Keep going: identical copies share a checksum
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+		found = true
+	}
+
+	if !found {
+		return errModNotFound
+	}
+
+	// Only reached when checksum matched a real file, so it is safe in a path.
+	// Non-Fabric mods have no cache file.
+	err = os.Remove(filepath.Join(modsDir, "mod_cache", checksum+".json"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// api: DELETE /api/instances/{name}/mods/delete/{checksum}
+func DeleteModaApi(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
+		http.Error(w, "Invalid instance name", http.StatusBadRequest)
+		return
+	}
+
+	err := DeleteMod(name, r.PathValue("checksum"))
+	if errors.Is(err, errModNotFound) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Failed to delete mod: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"success": true, "message": "Mod deleted"})
 }

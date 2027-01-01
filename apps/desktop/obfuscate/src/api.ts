@@ -28,6 +28,7 @@ export interface Mod {
   authors: string[] | null
   loader: string
   path: string
+  checksum: string
 }
 
 export const modIconUrl = (folder: string, modId: string) =>
@@ -42,7 +43,7 @@ export function onRequest(fn: Logger) {
   logger = fn
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, payload?: object): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, payload?: object): Promise<T> {
   const sent = payload ? ` ${JSON.stringify(payload)}` : ''
   const entry: LogEntry = { id: ++nextId, request: `${method} ${path}${sent}`, status: null, body: '' }
 
@@ -86,5 +87,7 @@ export const api = {
     request('POST', '/api/fabric/install', { instance, loaderVersion }),
   listMods: (folder: string) =>
     request<{ success: boolean; mods: Mod[] | null }>('GET', `/api/instances/${encodeURIComponent(folder)}/mods`),
+  deleteMod: (folder: string, checksum: string) =>
+    request('DELETE', `/api/instances/${encodeURIComponent(folder)}/mods/delete/${encodeURIComponent(checksum)}`),
   deleteInstance: (name: string) => request('POST', '/api/instances/delete', { name }),
 }

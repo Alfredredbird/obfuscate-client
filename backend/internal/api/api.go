@@ -59,7 +59,10 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/fabric/versions", fabric.GetLoaderVersions)
 	// Gets mods and metadata
 	mux.HandleFunc("GET /api/instances/{name}/mods", functions.ListMods)
+	// List mods for a specific instance
 	mux.HandleFunc("GET /api/instances/{name}/mods/{mod}", functions.GetModImage)
+	// Delete mod for a specific instance
+	mux.HandleFunc("DELETE /api/instances/{name}/mods/delete/{checksum}", functions.DeleteModaApi)
 
 	// Install Fabric
 	mux.HandleFunc("POST /api/fabric/install", fabric.InstallFabric)

@@ -20,6 +20,23 @@ function ModIcon({ folder, mod }: { folder: string; mod: Mod }) {
 export default function ModList({ folder }: { folder: string }) {
   const [mods, setMods] = useState<Mod[] | null>(null)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  async function remove(checksum: string) {
+    setConfirming('')
+    setDeleteError('')
+    setDeleting(true)
+    try {
+      await api.deleteMod(folder, checksum)
+      setMods((await api.listMods(folder)).mods ?? [])
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   useEffect(() => {
     api
@@ -34,14 +51,28 @@ export default function ModList({ folder }: { folder: string }) {
 
   return (
     <div style={{ textAlign: 'left' }}>
+      {deleteError && <p className="error" role="alert">Couldn’t delete mod: {deleteError}</p>}
       {mods.map((mod) => (
         <div key={mod.path} style={{ display: 'flex', gap: 12, marginTop: 12 }}>
           <ModIcon folder={folder} mod={mod} />
-          <div>
+          <div style={{ flex: 1 }}>
             <strong>{mod.name}</strong> <span className="muted">{mod.version}</span>
             {mod.authors && mod.authors.length > 0 && <div className="muted">by {mod.authors.join(', ')}</div>}
             {mod.description && <div>{mod.description}</div>}
           </div>
+          {/* Without a checksum there is nothing to send to the backend */}
+          {mod.checksum && (
+            <div style={{ alignSelf: 'start' }}>
+              {confirming === mod.path ? (
+                <>
+                  <button className="danger" onClick={() => remove(mod.checksum)}>Confirm delete</button>
+                  <button onClick={() => setConfirming('')}>Cancel</button>
+                </>
+              ) : (
+                <button disabled={deleting} onClick={() => setConfirming(mod.path)}>Delete</button>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>
