@@ -17,31 +17,25 @@ type Instance struct {
 	Loader  string `json:"loader"`
 	Path    string `json:"path"`
 
+	MainClass string `json:"mainClass"`
+
+	Arguments struct {
+		Game []json.RawMessage `json:"game"`
+		JVM  []json.RawMessage `json:"jvm"`
+	} `json:"arguments"`
+
+	JavaVersion int `json:"javaVersion"`
+
 	Memory struct {
 		Minimum int `json:"minimum"`
 		Maximum int `json:"maximum"`
 	} `json:"memory"`
 }
 
-func Create(name string, version string) {
-	// Create a new directory for the instance
-	fmt.Println("Creating instance:", name)
-	err := os.Mkdir("../instances/"+name, 0755)
+func Create(name string) error {
+	path := "../instances/" + name
 
-	if err != nil {
-		log.Println("Error creating directory:", err)
-	}
-	// Create a JSON file with the instance details
-	data := []byte(`{
-    "name": "` + name + `",
-    "version": "` + version + `"
-	}`)
-
-	json_error := os.WriteFile("../instances/"+name+"/instance.json", data, 0644)
-
-	if json_error != nil {
-		log.Fatal(json_error)
-	}
+	return os.MkdirAll(path, 0755)
 }
 
 // CreateInstanceRequest represents the expected JSON structure for creating an instance
@@ -77,28 +71,61 @@ func CreateInstance(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Minecraft version:", request.Version)
 
 	// Create instance directory
-	Create(request.Name, request.Version)
-
-	// Download Minecraft
-	fmt.Println("Starting Minecraft download...")
-
-	err := downloads.DownloadAll(request.Version, request.Name)
-	if err != nil {
-		log.Println("Minecraft download failed:", err)
-
+	if err := Create(request.Name); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	fmt.Println("Minecraft downloaded successfully!")
+	// Download Minecraft and retrieve its metadata
+	fmt.Println("Starting Minecraft download...")
 
-	response := map[string]interface{}{
-		"success": true,
-		"message": "Instance created successfully",
-		"name":    request.Name,
-		"version": request.Version,
+	metadata, err := downloads.DownloadAll(request.Version, request.Name)
+	if err != nil {
+		log.Println("Minecraft download failed:", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
+	// Build instance metadata
+	instance := Instance{
+		ID:          metadata.ID,
+		Name:        request.Name,
+		Version:     request.Version,
+		Loader:      "vanilla",
+		Path:        "../instances/" + request.Name,
+		MainClass:   metadata.MainClass,
+		JavaVersion: metadata.JavaVersion.MajorVersion,
+		Arguments:   metadata.Arguments,
+	}
+
+	// Set default memory
+	instance.Memory.Minimum = 2048
+	instance.Memory.Maximum = 4096
+
+	// Save instance metadata
+	if err := SaveMetadata(instance); err != nil {
+		log.Println("Failed to save instance metadata:", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	w.WriteHeader(http.StatusCreated)
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"message":  "Instance created successfully",
+		"instance": instance,
+	})
+	fmt.Println("Instance created successfully!")
+}
+func SaveMetadata(instance Instance) error {
+
+	data, err := json.MarshalIndent(instance, "", "    ")
+	if err != nil {
+		return err
+	}
+
+	path := "../instances/" + instance.Name + "/instance.json"
+
+	return os.WriteFile(path, data, 0644)
 }

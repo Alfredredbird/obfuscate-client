@@ -46,7 +46,7 @@ func main() {
 	// Load instances
 	instances.Load_Instances()
 	// Create a new instance (TESTING ONLY. U SHOULD BE ABLE TO MAKE INSTANCES FROM THE FRONTEND)
-	instances.Create("Survival", "1.21.11")
+	// instances.Create("Survival", "1.21.11")
 
 	fmt.Println("================================")
 	fmt.Println("         OBFUSCATE")
@@ -56,7 +56,7 @@ func main() {
 	log.Println("Backend initialized successfully")
 
 	// Delete the instance (TESTING ONLY. U SHOULD BE ABLE TO DELETE INSTANCES FROM THE FRONTEND)
-	instances.Delete("Survival")
+	// instances.Delete("Survival")
 	//starts api server
 	api.StartServer()
 }

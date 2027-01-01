@@ -29,6 +29,17 @@ type Version struct {
 
 type VersionMetadata struct {
 	ID        string `json:"id"`
+	MainClass string `json:"mainClass"`
+
+	Arguments struct {
+		Game []json.RawMessage `json:"game"`
+		JVM  []json.RawMessage `json:"jvm"`
+	} `json:"arguments"`
+
+	JavaVersion struct {
+		MajorVersion int `json:"majorVersion"`
+	} `json:"javaVersion"`
+
 	Downloads struct {
 		Client struct {
 			SHA1 string `json:"sha1"`
@@ -72,7 +83,7 @@ func GetVersionMetadata(versionURL string) (*VersionMetadata, error) {
 	if err != nil {
 		return nil, err
 	}
-
+	fmt.Println("Retrieved version metadata for:", metadata)
 	return &metadata, nil
 }
 
@@ -151,13 +162,13 @@ func DownloadInstance(w http.ResponseWriter, r *http.Request) {
 }
 
 // Puts all the steps together to download the version and store it in the instance folder
-func DownloadAll(versionID string, dirname string) error {
+func DownloadAll(versionID string, dirname string) (*VersionMetadata, error) {
 
 	fmt.Println("Fetching Minecraft manifest...")
 
 	version, err := GetVersion(versionID)
 	if err != nil {
-		return fmt.Errorf("finding version: %w", err)
+		return nil, fmt.Errorf("finding version: %w", err)
 	}
 
 	fmt.Println("Found version:", version.ID)
@@ -166,7 +177,7 @@ func DownloadAll(versionID string, dirname string) error {
 
 	metadata, err := GetVersionMetadata(version.URL)
 	if err != nil {
-		return fmt.Errorf("fetching metadata: %w", err)
+		return nil, fmt.Errorf("fetching metadata: %w", err)
 	}
 
 	outputDir := filepath.Join(
@@ -182,8 +193,10 @@ func DownloadAll(versionID string, dirname string) error {
 	fmt.Println("Downloading client JAR...")
 
 	if err := DownloadClient(metadata, outputDir); err != nil {
-		return fmt.Errorf("downloading client: %w", err)
+		return nil, fmt.Errorf("downloading client: %w", err)
 	}
 
-	return nil
+	fmt.Println("Minecraft downloaded successfully!")
+
+	return metadata, nil
 }
