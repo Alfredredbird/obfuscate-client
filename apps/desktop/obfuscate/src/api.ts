@@ -34,6 +34,16 @@ export interface Mod {
 export const modIconUrl = (folder: string, modId: string) =>
   `/api/instances/${encodeURIComponent(folder)}/mods/${encodeURIComponent(modId)}`
 
+export interface ModrinthMod {
+  project_id: string
+  slug: string
+  title: string
+  description: string
+  author: string
+  downloads: number
+  icon_url: string
+}
+
 type Logger = (entry: LogEntry) => void
 
 let logger: Logger = () => {}
@@ -89,5 +99,14 @@ export const api = {
     request<{ success: boolean; mods: Mod[] | null }>('GET', `/api/instances/${encodeURIComponent(folder)}/mods`),
   deleteMod: (folder: string, checksum: string) =>
     request('DELETE', `/api/instances/${encodeURIComponent(folder)}/mods/delete/${encodeURIComponent(checksum)}`),
+  searchModrinth: (q: string) =>
+    request<{ success: boolean; mods: ModrinthMod[] | null }>('GET', `/api/modrinth/search?q=${encodeURIComponent(q)}`),
+  downloadMod: (folder: string, id: string, mcVersion: string) =>
+    request('POST', `/api/instances/${encodeURIComponent(folder)}/mods/download`, {
+      id,
+      version: mcVersion,
+      loader: 'fabric',
+      instance_location: folder,
+    }),
   deleteInstance: (name: string) => request('POST', '/api/instances/delete', { name }),
 }

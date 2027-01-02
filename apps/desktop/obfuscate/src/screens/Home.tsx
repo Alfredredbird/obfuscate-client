@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { api, Instance, LogEntry, onRequest } from '../api'
-import ModList from './ModList'
+import ModPanel from './ModPanel'
 
 // The backend uses the name as a folder name, so only allow safe characters.
 // An empty name or ".." sent to delete would remove far more than one instance.
@@ -160,7 +160,7 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
                 )}
                 {showingMods === folder && (
                   <div style={{ width: '100%' }}>
-                    <ModList folder={folder} />
+                    <ModPanel folder={folder} mcVersion={i.version} loader={i.loader} />
                   </div>
                 )}
               </li>

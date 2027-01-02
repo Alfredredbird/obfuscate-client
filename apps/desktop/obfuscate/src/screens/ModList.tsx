@@ -17,7 +17,7 @@ function ModIcon({ folder, mod }: { folder: string; mod: Mod }) {
   return <img src={modIconUrl(folder, mod.id)} alt="" style={{ ...box, objectFit: 'contain' }} onError={() => setFailed(true)} />
 }
 
-export default function ModList({ folder }: { folder: string }) {
+export default function ModList({ folder, onChange }: { folder: string; onChange: (mods: Mod[]) => void }) {
   const [mods, setMods] = useState<Mod[] | null>(null)
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState('')
@@ -30,7 +30,9 @@ export default function ModList({ folder }: { folder: string }) {
     setDeleting(true)
     try {
       await api.deleteMod(folder, checksum)
-      setMods((await api.listMods(folder)).mods ?? [])
+      const next = (await api.listMods(folder)).mods ?? []
+      setMods(next)
+      onChange(next)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -41,9 +43,13 @@ export default function ModList({ folder }: { folder: string }) {
   useEffect(() => {
     api
       .listMods(folder)
-      .then((reply) => setMods(reply.mods ?? [])) // null when the folder has no jars
+      .then((reply) => {
+        const next = reply.mods ?? [] // null when the folder has no jars
+        setMods(next)
+        onChange(next)
+      })
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-  }, [folder])
+  }, [folder, onChange])
 
   if (error) return <p className="error" role="alert">Couldn’t load mods: {error}</p>
   if (!mods) return <p className="muted">Loading mods…</p>

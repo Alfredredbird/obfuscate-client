@@ -63,7 +63,10 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/instances/{name}/mods/{mod}", functions.GetModImage)
 	// Delete mod for a specific instance
 	mux.HandleFunc("DELETE /api/instances/{name}/mods/delete/{checksum}", functions.DeleteModaApi)
-
+	// Downloads mod from Modrinth and installs it to the instance
+	mux.HandleFunc("POST /api/instances/{name}/mods/download", DownloadModrinthModToInstance)
+	// for searching mods on modrinth
+	mux.HandleFunc("GET /api/modrinth/search", SearchModrinthHandler)
 	// Install Fabric
 	mux.HandleFunc("POST /api/fabric/install", fabric.InstallFabric)
 	// API information
